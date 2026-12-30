@@ -1,0 +1,35 @@
+{
+  "name": "active-recall",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "ai": {
+    "binding": "AI",
+  },
+  "assets": {
+    "directory": "./public",
+  },
+  "vars": {
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true,
+    },
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "recall",
+      "database_id": "9264ac79-c7aa-4470-b0c9-e4d38c74086e",
+    },
+  ],
+  "workflows": [
+    {
+      "name": "question-generation",
+      "binding": "QUESTION_WORKFLOW",
+      "class_name": "QuestionGenerationWorkflow",
+    },
+  ],
+}

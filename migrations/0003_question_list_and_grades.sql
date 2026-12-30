@@ -1,0 +1,1 @@
+ALTER TABLE cards ADD COLUMN last_grade INTEGER CHECK (last_grade BETWEEN 0 AND 2);

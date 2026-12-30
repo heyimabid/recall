@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>মনে করো</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathlive" onerror="this.onerror=null;const fallback=document.createElement('script');fallback.src='https://unpkg.com/mathlive@0.111.4';document.head.append(fallback)"></script>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f7;--paper:#fff;--ink:#14213d;--line:#c5d0e0;--red:#c4213a}
+@media(prefers-color-scheme:dark){:root{--bg:#101725;--paper:#19233a;--ink:#e8edf7;--line:#34425f;--red:#d9435a}}
+body{margin:0 auto;max-width:40rem;padding:1.25rem;background:var(--bg);color:var(--ink);font:1.05rem/1.7 'Hind Siliguri',sans-serif}
+h1{margin:0 0 1rem;font-size:2rem}
+input,textarea,select,button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.55rem .8rem;box-sizing:border-box}
+input,textarea{width:100%;margin-bottom:.6rem}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--red)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
+.deck{border-bottom:1px solid var(--line);padding:.4rem 0}.deck span{flex:1}
+.sheet{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--red);padding:1rem;margin:.8rem 0;overflow-x:auto;white-space:pre-wrap}
+.note{background:var(--paper);border:1px solid var(--line);padding:1rem;margin:.8rem 0;overflow-wrap:anywhere}
+.note h1,.note h2,.note h3,.note h4,.note h5,.note h6{margin:1rem 0 .4rem}
+.note p{margin:.6rem 0}
+.note math-field{display:inline-block;max-width:100%;min-height:1.4em;vertical-align:middle;border:0;padding:0;background:transparent;color:inherit;pointer-events:none}
+.note pre{overflow-x:auto;background:var(--bg);padding:.7rem}
+.note blockquote{border-left:3px solid var(--line);margin:.6rem 0;padding-left:1rem}
+.note hr{border:0;border-top:1px solid var(--line)}
+#operation{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--red);padding:.65rem .8rem;margin:.6rem 0}
+#operation p{margin:0 0 .25rem}
+#operation progress{width:100%;height:.75rem;accent-color:var(--red)}
+#operation-preview{max-height:11rem;overflow:auto;margin:.45rem 0 0;padding-left:1.8rem}
+#operation-preview li{padding:.15rem 0;font-size:.9rem}
+.question-list{padding-left:1.8rem}
+.question-list li{background:var(--paper);border:1px solid var(--line);padding:.65rem .8rem;margin:.5rem 0}
+.question-list small{display:block;color:var(--red);font-weight:600}
+button.cover{display:block;width:100%;min-height:7rem;background:var(--red);color:#fff;border:0;margin:.8rem 0}
+#msg{color:var(--red);font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>মনে করো</h1>
+<p id="msg" role="status"></p>
+<section id="operation" role="status" aria-live="polite" hidden>
+  <p id="operation-label"></p>
+  <progress id="operation-progress" max="100" value="0" aria-label="কাজের অগ্রগতি"></progress>
+  <ol id="operation-preview" class="question-list" hidden></ol>
+</section>
+<section id="login">
+  <input id="key" type="password" placeholder="পাসকোড" aria-label="পাসকোড">
+  <button id="enter">ঢোকো</button>
+</section>
+<section id="home" hidden>
+  <div id="decks"></div>
+  <h2>নিজে অধ্যায় তৈরি</h2>
+  <select id="chapter-subject" aria-label="অধ্যায়ের বিষয়"><option value="">সব বিষয়</option><option value="math">ম্যাথ</option><option value="physics">ফিজিক্স</option><option value="chemistry">কেমিস্ট্রি</option></select>
+  <select id="chapter-paper" aria-label="পত্র"><option value="">সব পত্র</option><option value="1">১ম পত্র</option><option value="2">২য় পত্র</option></select>
+  <select id="chapter-catalog" aria-label="অধ্যায়"><option value="">অধ্যায় বেছে নাও</option></select>
+  <textarea id="chapter-notes" rows="4" placeholder="নোট ঐচ্ছিক — পরে আরও প্রশ্ন বানাতে কাজে লাগবে" aria-label="অধ্যায়ের নোট"></textarea>
+  <button id="create-chapter">শুধু অধ্যায় তৈরি করো</button>
+  <h2>নতুন নোট থেকে প্রশ্ন</h2>
+  <select id="subject" aria-label="বিষয়"><option value="math">গণিত</option><option value="physics">পদার্থবিজ্ঞান</option><option value="chemistry">রসায়ন</option></select>
+  <input id="title" placeholder="অধ্যায়ের নাম" aria-label="অধ্যায়ের নাম">
+  <input id="file" type="file" accept=".txt,.md" aria-label="নোট ফাইল">
+  <textarea id="source" rows="9" placeholder="নোট এখানে পেস্ট করো" aria-label="নোট"></textarea>
+  <button id="make">প্রশ্ন বানাও</button>
+</section>
+<section id="notes" hidden>
+  <div class="row"><button id="notes-back">ফিরে যাও</button><h2 id="notes-title"></h2></div>
+  <article class="note" id="note-content"></article>
+</section>
+<section id="questions" hidden>
+  <div class="row"><button id="questions-back">ফিরে যাও</button><h2 id="questions-title">প্রশ্নসমূহ</h2></div>
+  <button id="add-question">নিজের প্রশ্ন যোগ</button>
+  <p id="questions-count"></p>
+  <ol id="questions-list" class="question-list"></ol>
+</section>
+<section id="question-editor" hidden>
+  <div class="row"><button id="editor-back">প্রশ্নসমূহে ফিরে যাও</button><h2>প্রশ্ন যোগ করো</h2></div>
+  <label for="manual-question">প্রশ্ন</label>
+  <textarea id="manual-question" rows="4" placeholder="প্রশ্ন লেখো" aria-label="প্রশ্ন"></textarea>
+  <label for="manual-answer">সঠিক উত্তর</label>
+  <textarea id="manual-answer" rows="5" placeholder="উত্তর ও সমাধান লেখো" aria-label="সঠিক উত্তর"></textarea>
+  <button id="save-manual-question">প্রশ্নটি যোগ করো</button>
+  <h3>AI দিয়ে প্রশ্ন বানিয়ে যোগ</h3>
+  <p>নিচের prompt কপি করে AI-কে দাও। AI-র JSON উত্তরটি নিচে পেস্ট করো।</p>
+  <textarea id="ai-question-prompt" rows="10" readonly aria-label="AI প্রশ্ন তৈরির prompt"></textarea>
+  <button id="copy-ai-prompt">Prompt কপি করো</button>
+  <label for="ai-question-json">AI-র JSON উত্তর</label>
+  <textarea id="ai-question-json" rows="8" placeholder='{"cards":[{"q":"প্রশ্ন","a":"উত্তর"}]}' aria-label="AI-র JSON উত্তর"></textarea>
+  <button id="import-ai-questions">JSON থেকে প্রশ্ন যোগ</button>
+</section>
+<section id="study" hidden>
+  <div class="row"><button id="back">ফিরে যাও</button><span id="left"></span><button id="drop">ভুল প্রশ্ন, মুছো</button></div>
+  <div class="sheet" id="q"></div>
+  <textarea id="mine" rows="3" placeholder="না দেখে নিজের উত্তর লেখো" aria-label="তোমার উত্তর"></textarea>
+  <button id="check">AI দিয়ে যাচাই</button>
+  <p id="fb"></p>
+  <button class="cover" id="cover">আগে মনে করো, তারপর লাল ঢাকনা সরাও</button>
+  <button id="more" hidden>এই ডেক থেকে আরও প্রশ্ন বানাও</button>
+  <div id="answer" hidden>
+    <div class="sheet" id="a"></div>
+    <div class="row"><button data-g="0">ভুলে গেছি</button><button data-g="1">কষ্টে পেরেছি</button><button data-g="2">পেরেছি</button></div>
+  </div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+let key = '', queue = [], deck = 0;
+let chapterCatalog = [];
+let operationTimer;
+try { key = localStorage.getItem('key') || '' } catch {}
+
+const math = el => window.renderMathInElement?.(el, { throwOnError: false, delimiters: [
+  { left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false },
+  { left: '\\(', right: '\\)', display: false }, { left: '\\[', right: '\\]', display: true }] });
+const put = (id, text) => { $(id).textContent = text; math($(id)) };
+const view = v => ['login', 'home', 'notes', 'questions', 'question-editor', 'study'].forEach(s => $(s).hidden = s !== v);
+function appendInline(parent, text) {
+  text = String(text)
+    .replace(/\\\\\(/g, '\\(')
+    .replace(/\\\\\)/g, '\\)')
+    .replace(/\\\\\[/g, '\\[')
+    .replace(/\\\\\]/g, '\\]');
+  const pattern = /(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\*\*.+?\*\*|__.+?__|`[^`]+`|\*[^*\n]+\*)/g;
+  const term = String.raw`[A-Za-z0-9\\{}()\[\]|∞.,^_/]+`;
+  const equation = new RegExp(
+    `${term}(?:\\s*(?:=|≤|≥|≈|≠|∪|∩|∧|∨|⊕|±|×|÷|·|∑|∫|→|⇒|↔|\\+|[-−–]|\\/|\\s+)\\s*${term})+`,
+    'g'
+  );
+  const texCommand = /\\(?:frac|sqrt|sum|prod|int|lim|cdot|times|div|neq|leq|geq|infty|alpha|beta|gamma|theta|pi|left|right|begin|end|det|min|max|mathbf|mathbb|cup|cap|to|Rightarrow)\b/;
+  const appendMath = latex => {
+    if (!customElements.get('math-field'))
+      throw new Error('MathLive লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করো।');
+    const field = document.createElement('math-field');
+    field.setAttribute('read-only', '');
+    field.setAttribute('virtual-keyboard-mode', 'off');
+    field.value = String(latex).replace(/\\{2,}/g, '\\').trim();
+    parent.append(field);
+  };
+  const appendText = value => {
+    const matches = [...value.matchAll(equation)];
+    if (!matches.length) {
+      parent.append(document.createTextNode(value));
+      return;
+    }
+    let offset = 0;
+    for (const match of matches) {
+      parent.append(document.createTextNode(value.slice(offset, match.index)));
+      appendMath(match[0]);
+      offset = match.index + match[0].length;
+    }
+    parent.append(document.createTextNode(value.slice(offset)));
+  };
+  for (const part of text.split(pattern)) {
+    if (!part) continue;
+    if (/^\*\*.+\*\*$|^__.+__$/.test(part)) {
+      const element = document.createElement('strong');
+      element.textContent = part.slice(2, -2);
+      parent.append(element);
+    } else if (/^\*[^*\n]+\*$/.test(part)) {
+      const element = document.createElement('em');
+      element.textContent = part.slice(1, -1);
+      parent.append(element);
+    } else if (/^`[^`]+`$/.test(part)) {
+      const element = document.createElement('code');
+      element.textContent = part.slice(1, -1);
+      parent.append(element);
+    } else if (part.startsWith('$') || part.startsWith('\\(') || part.startsWith('\\[')) {
+      const delimiter = part.startsWith('$$') ? 2 : 1;
+      const latex = part.startsWith('\\(') || part.startsWith('\\[')
+        ? part.slice(2, -2)
+        : part.slice(delimiter, -delimiter);
+      appendMath(latex);
+    } else if (texCommand.test(part)) {
+      const index = part.search(texCommand);
+      appendText(part.slice(0, index));
+      appendMath(part.slice(index));
+    } else appendText(part);
+  }
+}
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api' + path, { method, headers: { 'x-key': encodeURIComponent(key) === key ? key : '' }, body: body && JSON.stringify(body) });
+  const d = await r.json();
+  if (r.status === 401) view('login');
+  if (!r.ok) { $('msg').textContent = d.error; throw new Error(d.error) }
+  $('msg').textContent = '';
+  return d;
+}
+
+function showOperation(label, progress = null, preview = '') {
+  clearTimeout(operationTimer);
+  $('operation').hidden = false;
+  $('operation-label').textContent = label;
+  if (progress === null) $('operation-progress').removeAttribute('value');
+  else $('operation-progress').value = progress;
+  const questions = extractStreamQuestions(preview);
+  if (questions.length) {
+    const list = $('operation-preview');
+    list.replaceChildren(...questions.map(question => {
+      const item = document.createElement('li');
+      item.textContent = question;
+      math(item);
+      return item;
+    }));
+  }
+  $('operation-preview').hidden = !$('operation-preview').childElementCount;
+}
+
+function finishOperation(label) {
+  $('operation-label').textContent = label;
+  $('operation-progress').value = 100;
+  $('operation-preview').hidden = !$('operation-preview').childElementCount;
+  operationTimer = setTimeout(() => { $('operation').hidden = true }, 1800);
+}
+
+function failOperation(error) {
+  $('operation-label').textContent = `ব্যর্থ: ${error instanceof Error ? error.message : error}`;
+  $('operation-progress').removeAttribute('value');
+  $('operation').hidden = false;
+}
+
+async function runQuestionJob(path, method, body) {
+  $('operation-preview').replaceChildren();
+  $('operation-preview').hidden = true;
+  const { jobId } = await api(path, method, body);
+  while (true) {
+    const job = await api(`/jobs/${jobId}`);
+    showOperation(job.phase, job.progress, job.preview);
+    if (job.status === 'complete') return job;
+    if (job.status === 'failed') throw new Error(job.error || 'প্রশ্ন তৈরি করা যায়নি');
+    await new Promise(resolve => setTimeout(resolve, 900));
+  }
+}
+
+function renderChapterCatalog() {
+  const subject = $('chapter-subject').value;
+  const paper = $('chapter-paper').value;
+  const select = $('chapter-catalog');
+  const filtered = chapterCatalog.filter(chapter =>
+    (!subject || chapter.subject === subject) &&
+    (!paper || String(chapter.paper) === paper)
+  );
+  select.replaceChildren(...[
+    new Option('অধ্যায় বেছে নাও', ''),
+    ...filtered.map(chapter => new Option(
+      `${chapter.code} — ${chapter.name}`,
+      chapter.key,
+    )),
+  ]);
+}
+
+function extractStreamQuestions(text) {
+  const questions = [];
+  const key = /"q"\s*:\s*"/g;
+  let match;
+  while ((match = key.exec(text)) && questions.length < 5) {
+    const start = key.lastIndex;
+    let escaped = false;
+    for (let index = start; index < text.length; index++) {
+      const char = text[index];
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') {
+        try { questions.push(JSON.parse(`"${text.slice(start, index)}"`)) } catch {}
+        key.lastIndex = index + 1;
+        break;
+      }
+    }
+  }
+  return questions;
+}
+
+async function showQuestions(deckId) {
+  deck = deckId;
+  const [savedDeck, cards] = await Promise.all([
+    api(`/decks/${deckId}`),
+    api(`/decks/${deckId}/cards`),
+  ]);
+  $('questions-title').textContent = `${savedDeck.title} — প্রশ্নসমূহ`;
+  $('questions-count').textContent = `${cards.length}টি প্রশ্ন`;
+  const list = $('questions-list');
+  list.replaceChildren(...cards.map(card => {
+    const item = document.createElement('li');
+    const question = document.createElement('div');
+    question.textContent = card.q;
+    math(question);
+    const status = document.createElement('small');
+    if (card.lastGrade === 2) status.textContent = 'ঠিকভাবে উত্তর দিয়েছ';
+    else if (card.lastGrade === 1) status.textContent = 'কষ্টে পেরেছ';
+    else if (card.lastGrade === 0) status.textContent = 'আবার অনুশীলন করো';
+    else if (card.due > Date.now()) status.textContent = 'আগে পড়া হয়েছে';
+    else status.textContent = 'এখনও উত্তর দেওয়া হয়নি';
+    item.append(question, status);
+    return item;
+  }));
+  view('questions');
+}
+
+async function showQuestionEditor(deckId) {
+  deck = deckId;
+  const savedDeck = await api(`/decks/${deckId}`);
+  $('manual-question').value = '';
+  $('manual-answer').value = '';
+  $('ai-question-json').value = '';
+  $('ai-question-prompt').value = [
+    `এই অধ্যায়ের জন্য সর্বোচ্চ ২০টি নতুন active-recall প্রশ্ন ও সঠিক উত্তর বাংলায় তৈরি করো: ${savedDeck.title}`,
+    'প্রশ্নগুলো লিখিত/সমাধানধর্মী হবে; MCQ, হ্যাঁ/না বা শুধু সংজ্ঞা নয়। উত্তরে সংক্ষিপ্ত ধাপে সমাধান এবং চূড়ান্ত উত্তর দাও।',
+    'শুধু বৈধ JSON দেবে, Markdown code fence বা অন্য কোনো লেখা নয়। ঠিক এই কাঠামো ব্যবহার করো:',
+    '{"cards":[{"q":"প্রশ্নের লেখা","a":"সঠিক উত্তর ও সংক্ষিপ্ত সমাধান"}]}',
+    'cards হবে প্রশ্ন-উত্তরের array; প্রতিটি q এবং a string হবে। JSON-এর string-এর ভেতরে quotation mark ও backslash escape করবে। LaTeX থাকলে JSON-এ backslash দ্বিগুণ লিখবে, যেমন "$$\\\\frac{a}{b}$$"।',
+    'অধ্যায়ের নোট:',
+    savedDeck.source,
+  ].join('\n\n');
+  view('question-editor');
+}
+
+async function saveQuestionCards(cards) {
+  const result = await api(`/decks/${deck}/cards`, 'POST', { cards });
+  const message =
+    `${result.added}টি প্রশ্ন যোগ হয়েছে` +
+    (result.skipped ? `, ${result.skipped}টি একই প্রশ্ন বাদ গেছে` : '');
+  await showQuestions(deck);
+  $('msg').textContent = message;
+}
+
+async function home() {
+  const list = await api('/decks');
+  if (!chapterCatalog.length) {
+    chapterCatalog = await api('/chapter-catalog');
+  }
+  renderChapterCatalog();
+  view('home');
+  $('decks').replaceChildren(...list.map(d => {
+    const row = document.createElement('div'); row.className = 'row deck';
+    const name = document.createElement('span'); name.textContent = `${d.title} (বাকি ${d.due || 0}/${d.total})`;
+    const go = document.createElement('button'); go.textContent = 'পড়ো';
+    go.onclick = async () => { deck = d.id; queue = await api(`/decks/${d.id}/due`); view('study'); next() };
+    const questions = document.createElement('button'); questions.textContent = 'প্রশ্নসমূহ';
+    questions.onclick = async () => {
+      try { await showQuestions(d.id) }
+      catch (error) { $('msg').textContent = error instanceof Error ? error.message : String(error) }
+    };
+    const read = document.createElement('button'); read.textContent = 'নোট পড়ো';
+    read.onclick = async () => {
+      read.disabled = true;
+      try {
+        const saved = await api(`/decks/${d.id}`);
+        $('notes-title').textContent = saved.title;
+        renderNote(saved.source);
+        view('notes');
+      } catch (e) {
+        $('msg').textContent = String(e);
+      } finally { read.disabled = false }
+    };
+    const del = document.createElement('button'); del.textContent = 'মুছো';
+    del.onclick = async () => {
+      if (del.textContent === 'মুছো') return del.textContent = 'নিশ্চিত?';
+      await api('/decks/' + d.id, 'DELETE'); home();
+    };
+    const more = document.createElement('button'); more.textContent = 'আরও প্রশ্ন';
+    more.onclick = async () => {
+      more.disabled = true; more.textContent = 'বানানো হচ্ছে…';
+      showOperation('প্রশ্ন তৈরির কাজ শুরু হচ্ছে', 0);
+      try {
+        const r = await runQuestionJob(`/decks/${d.id}/more`, 'POST', {});
+        await home();
+        $('msg').textContent = `নতুন ${r.made}টা প্রশ্ন যোগ হয়েছে` + (r.failed ? `, ${r.failed}টি অংশে সমস্যা হয়েছে` : '');
+        await showQuestions(d.id);
+        finishOperation('নতুন প্রশ্ন তৈরি সম্পন্ন');
+      } catch (error) {
+        failOperation(error);
+        $('msg').textContent = error instanceof Error ? error.message : String(error);
+      } finally { more.disabled = false; more.textContent = 'আরও প্রশ্ন' }
+    };
+    row.append(name, go, questions, read);
+    if (d.hasSource) row.append(more);
+    row.append(del);
+    return row;
+  }));
+}
+
+function renderNote(source) {
+  const container = $('note-content');
+  container.replaceChildren();
+  let paragraph = [], list = null, listType = '', quote = null, code = null, codeLines = [];
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const element = document.createElement('p');
+    appendInline(element, paragraph.join(' '));
+    container.append(element);
+    paragraph = [];
+  };
+  const closeBlocks = () => {
+    flushParagraph();
+    list = null;
+    listType = '';
+    quote = null;
+  };
+
+  for (const line of String(source).replace(/\r\n?/g, '\n').split('\n')) {
+    const fence = line.match(/^\s*```/);
+    if (fence) {
+      if (code) {
+        code.textContent = codeLines.join('\n');
+        container.append(code.parentElement);
+        code = null;
+      } else {
+        closeBlocks();
+        const pre = document.createElement('pre');
+        code = document.createElement('code');
+        pre.append(code);
+        codeLines = [];
+      }
+      continue;
+    }
+    if (code) {
+      codeLines.push(line);
+      continue;
+    }
+    if (!line.trim()) {
+      closeBlocks();
+      continue;
+    }
+    const heading = line.match(/^\s*(#{1,6})\s+(.+)$/);
+    if (heading) {
+      closeBlocks();
+      const element = document.createElement(`h${heading[1].length}`);
+      appendInline(element, heading[2]);
+      container.append(element);
+      continue;
+    }
+    if (/^\s*[-*_]{3,}\s*$/.test(line)) {
+      closeBlocks();
+      container.append(document.createElement('hr'));
+      continue;
+    }
+    const item = line.match(/^\s*([-+*]|\d+[.)])\s+(.+)$/);
+    if (item) {
+      flushParagraph();
+      quote = null;
+      const type = /^\d/.test(item[1]) ? 'ol' : 'ul';
+      if (!list || listType !== type) {
+        list = document.createElement(type);
+        listType = type;
+        container.append(list);
+      }
+      const element = document.createElement('li');
+      appendInline(element, item[2]);
+      list.append(element);
+      continue;
+    }
+    const quoted = line.match(/^\s*>\s?(.*)$/);
+    if (quoted) {
+      flushParagraph();
+      list = null;
+      listType = '';
+      if (!quote) {
+        quote = document.createElement('blockquote');
+        container.append(quote);
+      }
+      const element = document.createElement('p');
+      appendInline(element, quoted[1]);
+      quote.append(element);
+      continue;
+    }
+    list = null;
+    listType = '';
+    quote = null;
+    paragraph.push(line.trim());
+  }
+  if (code) {
+    code.textContent = codeLines.join('\n');
+    container.append(code.parentElement);
+  }
+  flushParagraph();
+  math(container);
+}
+
+function next() {
+  const c = queue[0];
+  $('left').textContent = `বাকি ${queue.length}`;
+  $('mine').value = ''; $('fb').textContent = ''; $('drop').hidden = !c;
+  $('more').hidden = !!c;
+  $('answer').hidden = true; $('cover').hidden = !c; $('mine').hidden = !c; $('check').hidden = !c;
+  put('q', c ? c.q : 'এখনকার মতো শেষ। পরে আবার এসো।');
+  if (c) put('a', c.a);
+}
+
+$('enter').onclick = async () => { key = $('key').value; await home(); try { localStorage.setItem('key', key) } catch {} };
+$('chapter-subject').onchange = renderChapterCatalog;
+$('chapter-paper').onchange = renderChapterCatalog;
+$('create-chapter').onclick = async () => {
+  const button = $('create-chapter');
+  button.disabled = true;
+  try {
+    if (!$('chapter-catalog').value)
+      throw new Error('তালিকা থেকে অধ্যায় বেছে নাও');
+    const chapter = await api('/chapters', 'POST', {
+      key: $('chapter-catalog').value,
+      source: $('chapter-notes').value,
+      subject: $('chapter-subject').value,
+    });
+    $('chapter-notes').value = '';
+    await home();
+    await showQuestions(chapter.deckId);
+    $('msg').textContent = 'অধ্যায় তৈরি হয়েছে — এবার নিজের প্রশ্ন যোগ করো';
+  } catch (error) {
+    $('msg').textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    button.disabled = false;
+  }
+};
+$('back').onclick = home;
+$('notes-back').onclick = home;
+$('questions-back').onclick = home;
+$('editor-back').onclick = () => showQuestions(deck);
+$('add-question').onclick = async () => {
+  try { await showQuestionEditor(deck) }
+  catch (error) { $('msg').textContent = error instanceof Error ? error.message : String(error) }
+};
+$('save-manual-question').onclick = async () => {
+  try {
+    await saveQuestionCards([{
+      q: $('manual-question').value,
+      a: $('manual-answer').value,
+    }]);
+  } catch (error) {
+    $('msg').textContent = error instanceof Error ? error.message : String(error);
+  }
+};
+$('copy-ai-prompt').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('ai-question-prompt').value);
+    $('msg').textContent = 'AI prompt কপি হয়েছে';
+  } catch (error) {
+    $('msg').textContent = `Prompt কপি করা যায়নি: ${error instanceof Error ? error.message : error}`;
+  }
+};
+$('import-ai-questions').onclick = async () => {
+  try {
+    const parsed = JSON.parse($('ai-question-json').value);
+    if (!parsed || !Array.isArray(parsed.cards))
+      throw new Error('JSON-এ cards array থাকতে হবে');
+    await saveQuestionCards(parsed.cards);
+  } catch (error) {
+    $('msg').textContent = error instanceof Error ? error.message : String(error);
+  }
+};
+$('more').onclick = async () => {
+  const button = $('more');
+  button.disabled = true; button.textContent = 'বানানো হচ্ছে…';
+  showOperation('প্রশ্ন তৈরির কাজ শুরু হচ্ছে', 0);
+  try {
+    const r = await runQuestionJob(`/decks/${deck}/more`, 'POST', {});
+    queue = await api(`/decks/${deck}/due`);
+    $('msg').textContent = `নতুন ${r.made}টা প্রশ্ন যোগ হয়েছে`;
+    await showQuestions(deck);
+    finishOperation('নতুন প্রশ্ন তৈরি সম্পন্ন');
+  } catch (error) {
+    failOperation(error);
+    $('msg').textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    button.disabled = false; button.textContent = 'এই ডেক থেকে আরও প্রশ্ন বানাও';
+  }
+};
+$('drop').onclick = async () => { const c = queue[0]; await api('/cards/' + c.id, 'DELETE'); if (queue[0] === c) { queue.shift(); next() } };
+$('cover').onclick = () => { $('cover').hidden = true; $('answer').hidden = false };
+$('check').onclick = async () => {
+  if (!$('mine').value.trim()) return $('fb').textContent = 'আগে উত্তর লেখো';
+  const id = queue[0].id;
+  put('fb', 'যাচাই হচ্ছে…');
+  showOperation('উত্তর যাচাই হচ্ছে…');
+  $('check').disabled = true;
+  try {
+    const r = await api(`/cards/${id}/grade`, 'POST', { answer: $('mine').value });
+    if (queue[0]?.id !== id) {
+      finishOperation('উত্তর যাচাই সম্পন্ন');
+      return;
+    }
+    put('fb', `${r.verdict}: ${r.feedback}`);
+    $('cover').click();
+    finishOperation('উত্তর যাচাই সম্পন্ন');
+  } catch (error) {
+    failOperation(error);
+    $('msg').textContent = error instanceof Error ? error.message : String(error);
+  } finally { $('check').disabled = false }
+};
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
+  const c = queue[0], g = +b.dataset.g;
+  if (!c) return;
+  await api(`/cards/${c.id}/review`, 'POST', { grade: g });
+  if (queue[0] !== c) return;
+  queue.shift(); if (g === 0) queue.push(c);
+  next();
+});
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) { $('source').value = await f.text(); $('title').value ||= f.name.replace(/\.\w+$/, '') } };
+$('make').onclick = async () => {
+  $('make').disabled = true; $('make').textContent = 'প্রশ্ন বানানো হচ্ছে…';
+  showOperation('প্রশ্ন তৈরির কাজ শুরু হচ্ছে', 0);
+  try {
+    const r = await runQuestionJob('/decks', 'POST', { title: $('title').value, source: $('source').value, subject: $('subject').value });
+    $('title').value = $('source').value = '';
+    await home();
+    $('msg').textContent = `${r.made}টা প্রশ্ন তৈরি` + (r.failed ? `, ${r.failed}টা অংশে সমস্যা হয়েছে` : '');
+    await showQuestions(r.deckId);
+    finishOperation('প্রশ্ন তৈরি সম্পন্ন');
+  } catch (error) {
+    failOperation(error);
+    $('msg').textContent = error instanceof Error ? error.message : String(error);
+  } finally { $('make').disabled = false; $('make').textContent = 'প্রশ্ন বানাও' }
+};
+if (key) home();
+</script>
+</body>
+</html>
